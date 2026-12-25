@@ -1,0 +1,40 @@
+{
+  "id": "/json-editor/",
+  "name": "JSON 편집기",
+  "short_name": "JSON 편집기",
+  "description": "JSON 파일을 트리·표·텍스트로 고치는 가벼운 편집기. 깨진 JSON 복구, 비교, 규칙 검사, 합치기, 일괄 변환, 큰 파일 보기.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffd84a",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/json": [
+          ".json",
+          ".jsonl",
+          ".ndjson",
+          ".geojson"
+        ]
+      }
+    }
+  ],
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  }
+}

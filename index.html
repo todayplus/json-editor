@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>JSON 편집기</title>
+<meta name="claude:search" content="JSON 파일을 트리, 표, 텍스트로 열어 고치는 가벼운 편집기. 깨진 JSON 자동 복구, 검색식 필터, 두 파일 비교, 형식 규칙 검사, 여러 파일 합치기와 일괄 변환, 100MB 넘는 파일 보기, 공개 전 개인정보·API 키 점검, 엑셀용 CSV 변환을 한다. 노란 머리띠에 파일 탭이 붙은 흰 화면. JSON editor, viewer, formatter, JSON 뷰어라고도 부른다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#ffd84a">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="vendor.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eceff1);--sub:light-dark(#59636c,#a3adb5);--line:light-dark(#dfe3e6,#2b3239);--soft:light-dark(#f3f5f6,#1a2026);--band:light-dark(#ffd84a,#e3bd34);--pick:light-dark(#fff1b8,#4a4015);--str:light-dark(#1d4ed8,#8fb4ff);--num:light-dark(#b93a06,#ffab7a);--boo:light-dark(#7a2fc4,#cfa4ff);--bad:light-dark(#c01f1f,#ff8a80);--mono:'D2Coding',ui-monospace,SFMono-Regular,Consolas,'Malgun Gothic',monospace;--rh:32px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;border-radius:6px;padding:0 10px;min-height:34px;white-space:nowrap}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--str);outline-offset:1px}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 9px;min-height:34px}
+.btn{border:1px solid var(--line);background:var(--bg)}.btn:hover{background:var(--soft)}
+.pri{background:#101418;color:#fff;font-weight:600}.bodyarea .pri,dialog .pri,#sub .pri{background:light-dark(#101418,#e3bd34);color:light-dark(#fff,#101418)}
+@media(pointer:coarse){:root{--rh:44px}button,select,input{min-height:44px}input,select,textarea{font-size:16px!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#101418;padding:8px 14px 0;flex:none}
+header .top{display:flex;align-items:center;gap:6px}
+header h1{font-size:19px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em;margin-inline-end:auto;white-space:nowrap}
+header button:hover{background:#0001}header .pri:hover{background:#2a3138}
+#tabs{display:flex;gap:3px;overflow-x:auto;margin-top:6px;scrollbar-width:none}
+#tabs>div{display:flex;align-items:center;flex:none;max-width:240px;border-radius:8px 8px 0 0;background:#fff5}
+#tabs>div.on{background:var(--bg);color:var(--ink)}
+#tabs button{overflow:hidden;text-overflow:ellipsis;padding-inline:12px 4px}
+#tabs .on button:first-child{font-weight:600}
+#tabs .x{padding:0 9px 0 5px;flex:none}#tabs .dot::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#c01f1f;margin-inline-start:6px;vertical-align:2px}
+</style>
+<header>
+  <div class="top"><h1>JSON 편집기</h1>
+    <button id="bNew">새로</button><button id="bOpen">열기</button><button id="bSave" class="pri">저장</button><button id="bMore" aria-label="파일 메뉴" aria-haspopup="menu">더보기</button><claude-share></claude-share></div>
+  <div id="tabs" role="tablist" aria-label="열린 파일"></div>
+</header>
+<style>
+#bar{display:flex;align-items:center;gap:4px;padding:7px 14px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none;scrollbar-width:none}
+#bar>*{flex:none}
+.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-inline-end:6px}
+.seg button{min-height:30px;padding:0 13px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+#bar>button:hover{background:var(--soft)}
+#sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 14px;border-bottom:1px solid var(--line);flex:none}
+#sub input.q{flex:1 1 200px}#sub .cnt{color:var(--sub);font-size:14px;white-space:nowrap}
+#sub.err{background:light-dark(#fdeceb,#3a1a1a)}#sub.err span{flex:1 1 240px}
+.bodyarea{flex:1;display:flex;min-height:0;position:relative}
+#main{flex:1;position:relative;min-height:0}
+.view{position:absolute;inset:0;overflow:auto}
+.pad{position:relative}
+</style>
+<nav id="bar" aria-label="보기와 도구">
+  <div class="seg" id="modes"><button data-m="tree">트리</button><button data-m="table">표</button><button data-m="text">텍스트</button></div>
+  <button id="bUndo" title="Ctrl+Z">되돌리기</button><button id="bRedo" title="Ctrl+Y">다시</button><button id="bFind" title="Ctrl+F">찾기</button><button id="bDiff">비교</button><button id="bRule">규칙 검사</button><button id="bScan">공개 전 점검</button><button id="bSum">구조 요약</button><button id="bTidy" aria-haspopup="menu">정리</button>
+</nav>
+<div id="sub" hidden></div>
+<style>
+.r{position:absolute;left:0;right:0;height:var(--rh);display:flex;align-items:center;padding-inline-end:6px;font-family:var(--mono);font-size:14px;white-space:nowrap;cursor:default}
+.r:hover{background:var(--soft)}.r.sel{background:var(--pick)}
+.r .tg{width:26px;padding:0;flex:none;color:var(--sub);min-height:var(--rh);font-size:11px}
+.r .k,.r .v{padding:2px 5px;border-radius:4px;cursor:text;overflow:hidden;text-overflow:ellipsis}
+.r .k{font-weight:600;flex:0 0 auto;max-width:45%}.r .k.ix{color:var(--sub);font-weight:400;cursor:default}
+.r .v{flex:0 1 auto}.r .v:hover,.r .k:not(.ix):hover{box-shadow:inset 0 0 0 1px var(--line)}
+.r .m{color:var(--sub);overflow:hidden;text-overflow:ellipsis;padding-inline-start:4px}
+.r .mo{margin-inline-start:auto;flex:none;opacity:0;min-height:26px;font-family:Pretendard,sans-serif;font-size:13px;padding:0 9px}
+.r:hover .mo,.r.sel .mo{opacity:1}
+.r input{min-height:26px;height:calc(var(--rh) - 4px);padding:0 6px;font-family:var(--mono);font-size:14px}
+.string{color:var(--str)}.number{color:var(--num)}.boolean{color:var(--boo)}.null{color:var(--sub);font-style:italic}
+.sw{display:inline-block;width:13px;height:13px;border-radius:3px;border:1px solid #0003;margin-inline-end:6px;vertical-align:-2px}
+.go{color:var(--sub);font-family:Pretendard,sans-serif;font-size:13px;margin-inline-start:4px;flex:none}
+.tr,.th{position:absolute;display:flex;height:var(--rh);border-bottom:1px solid var(--line);background:var(--bg)}
+.th{position:sticky;top:0;z-index:3;background:var(--soft);font-weight:600}
+.tr:hover{background:var(--soft)}.tr.pk{background:var(--pick)}
+.c{flex:none;border-inline-end:1px solid var(--line);padding:0 9px;line-height:calc(var(--rh) - 1px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;cursor:text}
+.th .c{padding:0}.th button{width:100%;height:100%;min-height:0;text-align:start;border-radius:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;font-size:14px}.th button:hover{background:var(--line)}
+.c.n{position:sticky;left:0;z-index:2;background:inherit;color:var(--sub);font-size:13px;cursor:default;display:flex;align-items:center;gap:7px;padding:0 8px}.th .c.n{background:var(--soft)}
+.c.number{text-align:end}.c.none{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--soft) 5px 7px)}
+.c.string{color:var(--ink)}.c.box{color:var(--sub);cursor:pointer}.c.k{font-weight:600}
+.c input:not([type]){width:100%;height:100%;min-height:0;border-radius:0;padding:0 6px;margin:0}
+.c.ed{padding:0}input[type=checkbox]{min-height:0;width:17px;height:17px;accent-color:var(--ink);margin:0;flex:none}
+.CodeMirror{height:100%;font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--bg);color:var(--ink)}
+.CodeMirror-gutters{background:var(--soft);border-color:var(--line)}.CodeMirror-linenumber{color:var(--sub)}.CodeMirror-cursor{border-color:var(--ink)}
+.CodeMirror-selected{background:light-dark(#cfe0ff,#31466f)!important}.CodeMirror-activeline-background{background:var(--soft)}
+.cm-s-default .cm-string{color:var(--str)}.cm-s-default .cm-property,.cm-s-default .cm-string.cm-property{color:var(--ink);font-weight:600}.cm-s-default .cm-number{color:var(--num)}.cm-s-default .cm-atom{color:var(--boo)}.cm-s-default .cm-comment{color:var(--sub)}.cm-s-default .cm-variable,.cm-s-default .cm-def,.cm-s-default .cm-keyword{color:var(--ink)}
+.eline{background:light-dark(#fbd5d2,#5a2323)}.hit{background:var(--band);color:#101418!important}
+.c.bad{box-shadow:inset 0 0 0 2px var(--bad)}
+.bt{border-collapse:separate;border-spacing:0;font-size:14px;min-width:100%}.bt th,.bt td{border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line);padding:5px 9px;text-align:start;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}.bt thead th{position:sticky;top:0;background:var(--soft);z-index:2}.bt tbody tr{cursor:pointer}.bt tbody tr:hover{background:var(--soft)}.bt td.number{text-align:end}.bt td.string,.bt td.object,.bt td.array{color:var(--ink)}.bt .pt{padding:0;min-height:0;font-size:13px;color:var(--sub)}
+.empty{padding:40px 20px;max-width:520px;margin:auto;color:var(--sub)}.empty b{color:var(--ink);font-size:18px;display:block}
+</style>
+<div class="bodyarea">
+  <main id="main">
+    <div id="vTree" class="view" tabindex="0" role="tree" aria-label="트리"><div class="pad"></div></div>
+    <div id="vTable" class="view" hidden></div>
+    <div id="vText" class="view" hidden></div>
+    <div id="vBig" class="view" hidden></div>
+  </main>
+<style>
+#side{width:min(410px,46%);border-inline-start:1px solid var(--line);display:flex;flex-direction:column;background:var(--bg);flex:none}
+#side .hd{display:flex;align-items:center;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line)}#side h2{font-size:17px;margin:0;flex:1}
+#side .bd{overflow:auto;padding:12px 16px 24px;flex:1}
+#side .big{display:flex;gap:18px;margin:2px 0 10px}#side .big div{font-size:14px;color:var(--sub)}#side .big b{display:block;font-size:28px;line-height:1.1;color:var(--ink)}
+#side .bd p{margin:8px 0}#side select{width:100%}#side a{color:var(--str)}
+.rg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0;font-size:14px}.rg .w{grid-column:1/-1}.rg input:not([type=checkbox]){width:100%}.ck{display:flex;align-items:center;gap:8px;min-height:32px}
+.rl{border-top:1px solid var(--line);padding:4px 0}.rl summary{cursor:pointer;padding:6px 0;overflow-wrap:anywhere}.rl small{font-size:13px;color:var(--sub)}.js{font:13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:10px;border-radius:6px;margin:0}
+.it{border-top:1px solid var(--line);padding:9px 0;font-size:14px}
+.it .pt{font-family:var(--mono);font-size:13px;padding:0;min-height:0;text-align:start;white-space:normal;overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.it .old,.it .new{font-family:var(--mono);overflow-wrap:anywhere;max-height:90px;overflow:auto;padding:2px 7px;border-radius:4px;margin-top:3px}
+.it .old{background:light-dark(#fde4e1,#4a2220);text-decoration:line-through;text-decoration-color:#0004}.it .new{background:light-dark(#fff1b8,#4a4015)}
+.it .row{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}.it small{font-size:13px;color:var(--sub)}
+.tag{font-size:13px;font-weight:600}.tag.high{color:var(--bad)}.tag.mid{color:var(--num)}.tag.low{color:var(--sub)}
+.act{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;border-top:1px solid var(--line);padding:7px 0;font-size:14px}.fr i{grid-column:1/-1;height:5px;background:var(--soft);border-radius:3px;overflow:hidden}.fr i::before{content:'';display:block;height:100%;width:var(--w);background:var(--ink)}.fr small{font-size:13px;color:var(--sub);text-align:end}
+@media(max-width:760px){#side{position:absolute;inset:auto 0 0 0;width:auto;height:62%;border:0;border-top:2px solid var(--ink);z-index:6}header,#bar,#sub{padding-inline:12px}header h1{font-size:17px}header .top button{padding:0 9px}}
+footer{display:flex;align-items:center;gap:4px 12px;border-top:1px solid var(--line);padding:3px 14px;font-size:13px;color:var(--sub);flex:none;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+footer button,footer select{min-height:28px;font-size:13px;padding:0 6px;border-color:transparent;background:none;flex:none}footer select:hover,footer button:hover{background:var(--soft)}
+footer #fPath{font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;margin-inline-end:auto;color:var(--ink);flex:0 1 auto;max-width:60vw;padding:0}
+#menu{position:fixed;z-index:40;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #0003;padding:5px;min-width:210px;max-width:min(330px,94vw);max-height:78vh;overflow:auto}
+#menu button{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;text-align:start}#menu button:hover,#menu button:focus{background:var(--soft)}#menu small{color:var(--sub);font-size:13px}#menu hr{border:0;border-top:1px solid var(--line);margin:5px 0}#menu .cap{padding:5px 10px 1px;font-size:13px;color:var(--sub)}#menu .dg{color:var(--bad)}
+dialog{border:0;border-radius:12px;background:var(--bg);color:var(--ink);padding:20px;width:min(620px,94vw);max-height:90vh;box-shadow:0 12px 44px #0005}dialog::backdrop{background:#0007}
+dialog h2{margin:0 0 10px;font-size:20px}dialog textarea{width:100%;min-height:230px;font-family:var(--mono);font-size:14px;resize:vertical}dialog input:not([type=checkbox]){width:100%}dialog label{display:block;margin:8px 0}dialog label.ck{display:flex}dialog .act{justify-content:flex-end;margin-bottom:0}dialog p{margin:6px 0}
+#toast{position:fixed;left:50%;bottom:46px;transform:translateX(-50%);background:#101418;color:#fff;border-radius:10px;padding:9px 15px;z-index:50;display:flex;gap:10px;align-items:center;max-width:94vw;font-size:14px;border:1px solid #fff3}#toast button{color:#ffd84a;font-weight:600;min-height:28px}
+#drop{position:fixed;inset:0;background:#ffd84aee;color:#101418;display:grid;place-items:center;font-size:30px;font-weight:700;z-index:60;pointer-events:none}
+</style>
+  <aside id="side" hidden aria-live="polite"><div class="hd"><h2></h2><button id="sideX">닫기</button></div><div class="bd"></div></aside>
+</div>
+<footer><button id="fPath" title="누르면 경로 복사"></button><span id="fInfo"></span><select id="fInd" aria-label="저장할 때 들여쓰기"><option value="  ">들여쓰기 2칸</option><option value="    ">들여쓰기 4칸</option><option value="&#9;">탭 들여쓰기</option><option value="">한 줄로 압축</option></select><span id="fEnc"></span></footer>
+<div id="menu" role="menu" hidden></div><div id="toast" role="status" hidden></div><div id="drop" hidden>여기에 놓으면 열립니다</div>
+<dialog id="dlg"></dialog>
+<input type="file" id="pick" multiple hidden accept=".json,.jsonl,.ndjson,.js,.webmanifest,.geojson,.map,.csv,.tsv,.txt,application/json,text/*">
+<script src="vendor.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
