@@ -36,4 +36,5 @@ for k in ('chrome','whale'):
         with zipfile.ZipFile(f'{R}/extension/dist/{nm}','w',zipfile.ZIP_DEFLATED) as z:
             for r,_,fs in os.walk(E):
                 for f in sorted(fs): p=os.path.join(r,f); z.write(p,os.path.relpath(p,E))
+with zipfile.ZipFile('download/json-editor-pc.zip','w',zipfile.ZIP_DEFLATED) as z: z.write('download/json-editor.html','JSON편집기.html')
 print('만들었습니다:',V)

@@ -18,7 +18,7 @@ JSON 파일을 트리·표·텍스트로 열어 고치는 가벼운 편집기입
 - **앱으로**: Chrome·Edge에서 페이지를 열고 주소창의 설치 단추를 누릅니다. 설치 뒤에는 탐색기에서 .json 파일의 연결 프로그램으로 고를 수 있습니다.
 - **확장앱으로**: `extension/dist`의 `json-editor-chrome.zip`(웨일은 `json-editor-whale.zip`)을 받아 압축을 풀고, 확장앱 관리 화면에서 개발자 모드를 켠 뒤 '압축해제된 확장앱을 로드'로 그 폴더를 고릅니다.
 
-- **PC용 파일로**: `download/json-editor.html` 하나만 받아 크롬이나 엣지로 엽니다. 인터넷 없이도 됩니다.
+- **PC용 파일로**: `download/json-editor-pc.zip`을 받아 압축을 풀고 안의 파일을 크롬이나 엣지로 엽니다. 인터넷 없이도 됩니다.
 
 ## 고칠 때
 루트의 파일이 원본입니다. 고친 뒤 `python3 extension/build.py`를 돌리면 확장앱과 PC용 파일이 다시 만들어집니다.
